@@ -6,7 +6,7 @@
 
 - [x] Rename the app to Pantry to Plate.
 
-- [ ] Add meal camera/upload and AI calorie estimates.
-- [ ] Add persistent timer, permission requests, and audible alerts.
-- [ ] Enable closed-app timer alerts through a connected push service.
-- [ ] Verify photo estimation and timer alerts.
+- [x] Add meal camera/upload and AI calorie estimates.
+- [x] Add persistent timer, permission requests, and audible alerts.
+- [ ] Enable closed-app timer alerts — blocked: Firebase connection was declined; browser-only alarms cannot guarantee delivery after suspension or closure.
+- [x] Verify photo estimation and timer alerts.
