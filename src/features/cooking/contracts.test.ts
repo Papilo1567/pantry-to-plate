@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cookingInput, remainingSeconds, safeRecipeUrl } from "./contracts";
+import { calorieEstimate, mealPhotoInput, savedTimer, cookingInput, remainingSeconds, safeRecipeUrl } from "./contracts";
 describe("Cooking inputs", () => {
   it("accepts ingredients and kitchen equipment including a knife", () => {
     const input = cookingInput.parse({
@@ -42,5 +42,22 @@ describe("Cooking inputs", () => {
     expect(safeRecipeUrl("https://www.bbcgoodfood.com/recipes")).toBe(
       "https://www.bbcgoodfood.com/recipes",
     );
+  });
+  it("accepts a meal photo for calorie estimation but rejects a remote image URL", () => {
+    expect(mealPhotoInput.safeParse({ image: "data:image/jpeg;base64,YWJj", notes: "1 cup rice" }).success).toBe(true);
+    expect(mealPhotoInput.safeParse({ image: "https://example.com/meal.jpg", notes: "" }).success).toBe(false);
+  });
+  it("requires calorie estimates to have an ordered range", () => {
+    const value = { isMeal: true, title: "Rice", low: 200, high: 300, items: [{ name: "Rice", portion: "1 cup", low: 200, high: 300 }], assumptions: [], advice: "" };
+    expect(calorieEstimate.parse(value).high).toBe(300);
+    expect(calorieEstimate.safeParse({ ...value, high: 100 }).success).toBe(false);
+  });
+  it("does not report calories for a photo without an identifiable meal", () => {
+    expect(calorieEstimate.safeParse({ isMeal: false, title: "No meal", low: 200, high: 300, items: [], assumptions: [], advice: "" }).success).toBe(false);
+  });
+  it("restores a running timer from its deadline after leaving the app", () => {
+    const timer = savedTimer.parse({ minutes: 10, seconds: 600, deadline: 600000, finished: false });
+    expect(remainingSeconds(timer.deadline ?? 0, 590000)).toBe(10);
+    expect(remainingSeconds(timer.deadline ?? 0, 650000)).toBe(0);
   });
 });

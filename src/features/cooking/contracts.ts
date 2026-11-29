@@ -48,3 +48,25 @@ export function safeRecipeUrl(url: string) {
     return null;
   }
 }
+
+export const mealPhotoInput = z.object({
+  image: z.string().max(4_000_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/, "Choose a valid meal photo."),
+  notes: z.string().trim().max(500),
+});
+export const calorieEstimate = z.object({
+  isMeal: z.boolean(),
+  title: z.string(),
+  low: z.number().int().nonnegative(),
+  high: z.number().int().nonnegative(),
+  items: z.array(z.object({ name: z.string(), portion: z.string(), low: z.number().int().nonnegative(), high: z.number().int().nonnegative() }).refine(item => item.high >= item.low)),
+  assumptions: z.array(z.string()),
+  advice: z.string(),
+}).refine(value => value.high >= value.low && (value.isMeal || (value.low === 0 && value.high === 0 && value.items.length === 0)), "Invalid calorie range.");
+export type CalorieEstimate = z.infer<typeof calorieEstimate>;
+
+export const savedTimer = z.object({
+  minutes: z.number().min(1).max(180),
+  seconds: z.number().int().min(0).max(10800),
+  deadline: z.number().finite().nonnegative().nullable(),
+  finished: z.boolean(),
+});

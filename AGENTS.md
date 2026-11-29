@@ -36,3 +36,5 @@ use the editor.
 - Keep cooking input validation, timer math, and safe source-link handling in the cooking feature contracts so the UI and server share the same rules.
 - Run AI and online recipe research only inside server-function handlers; return validated structured results so credentials stay private and the UI handles failures.
 - Keep illustrative starter recipes distinct from live researched results; show source links and missing ingredients explicitly to avoid misrepresenting feasibility.
+- Keep meal-photo processing client-side and send bounded images to a server-function vision estimate; return validated calorie ranges, never precise nutrition claims.
+- Keep timer state as a persisted absolute deadline in its feature component; browser alarms must disclose suspension limits and must not promise closed-app delivery without server push.

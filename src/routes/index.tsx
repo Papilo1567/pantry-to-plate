@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   ChefHat,
+  Camera,
   Check,
   Clock3,
   CookingPot,
@@ -12,13 +13,9 @@ import {
   Leaf,
   Lightbulb,
   LoaderCircle,
-  Pause,
-  Play,
   Plus,
-  RotateCcw,
   Search,
   Sparkles,
-  Timer,
   Utensils,
   Wheat,
   X,
@@ -29,8 +26,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import cover from "@/assets/kitchen-cover.jpg";
 import { examples } from "@/features/cooking/examples";
 import { getCookingHelp } from "@/features/cooking/cooking.functions";
+import { KitchenTimer } from "@/features/cooking/kitchen-timer";
+import { MealPhoto } from "@/features/cooking/meal-photo";
 import {
-  remainingSeconds,
   safeRecipeUrl,
   type Recipe,
   type CookingResult,
@@ -43,7 +41,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Discover dishes with your ingredients and kitchen equipment. Get practical cooking times and keep dinner on track with a kitchen timer.",
+          "Discover dishes with your ingredients and kitchen equipment, estimate meal calories from a photo, and get cooking times with a kitchen timer.",
       },
       { property: "og:title", content: "Pantry to Plate — Everyday cooking, made easier" },
       {
@@ -70,93 +68,8 @@ const kitchenTools = [
   "Bowl",
 ];
 
-function KitchenTimer() {
-  const [minutes, setMinutes] = useState(10);
-  const [seconds, setSeconds] = useState(600);
-  const [deadline, setDeadline] = useState<number | null>(null);
-  const [finished, setFinished] = useState(false);
-  useEffect(() => {
-    if (deadline === null) return;
-    const tick = () => {
-      const next = remainingSeconds(deadline, Date.now());
-      setSeconds(next);
-      if (next === 0) {
-        setDeadline(null);
-        setFinished(true);
-      }
-    };
-    tick();
-    const interval = window.setInterval(tick, 250);
-    return () => window.clearInterval(interval);
-  }, [deadline]);
-  return (
-    <div className="timer-tool">
-      <h3>
-        <Timer size={17} className="text-primary" /> Kitchen timer
-      </h3>
-      <div className="timer-digits" role="timer" aria-label="Time remaining">
-        {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}
-      </div>
-      <div className="timer-controls">
-        <Input
-          aria-label="Timer minutes"
-          type="number"
-          min={1}
-          max={180}
-          value={minutes}
-          disabled={deadline !== null}
-          className="timer-input"
-          onChange={(e) => {
-            const value = Math.min(180, Math.max(1, Number(e.target.value)));
-            setMinutes(value);
-            setSeconds(value * 60);
-            setFinished(false);
-          }}
-        />
-        <span className="text-xs text-muted-foreground">min</span>
-        <Button
-          size="icon"
-          aria-label={deadline === null ? "Start timer" : "Pause timer"}
-          title={deadline === null ? "Start timer" : "Pause timer"}
-          onClick={() => {
-            setFinished(false);
-            if (deadline !== null) setDeadline(null);
-            else {
-              const duration = seconds > 0 ? seconds : minutes * 60;
-              setSeconds(duration);
-              setDeadline(Date.now() + duration * 1000);
-            }
-          }}
-        >
-          {deadline === null ? <Play /> : <Pause />}
-        </Button>
-        <Button
-          size="icon"
-          variant="outline"
-          aria-label="Reset timer"
-          title="Reset timer"
-          onClick={() => {
-            setDeadline(null);
-            setSeconds(minutes * 60);
-            setFinished(false);
-          }}
-        >
-          <RotateCcw />
-        </Button>
-      </div>
-      <p className="section-copy" role="status">
-        {finished
-          ? "Time’s up! Check your food."
-          : deadline !== null
-            ? "Your timer is running. Keep this page open."
-            : "A little help keeping track."}
-      </p>
-    </div>
-  );
-}
-
 function Index() {
-  const [mode, setMode] = useState<"recipes" | "timing">("recipes");
+  const [mode, setMode] = useState<"recipes" | "timing" | "calories">("recipes");
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [ingredient, setIngredient] = useState("");
   const [equipment, setEquipment] = useState<string[]>([
@@ -181,11 +94,12 @@ function Index() {
     setIngredients((old) => [...new Set([...old, ...items])].slice(0, 40));
     setIngredient("");
   };
-  const switchMode = (next: "recipes" | "timing") => {
+  const switchMode = (next: "recipes" | "timing" | "calories") => {
     setMode(next);
     setError("");
   };
   const submit = async () => {
+    if (mode === "calories") return;
     const allIngredients = [
       ...new Set([
         ...ingredients,
@@ -311,9 +225,11 @@ function Index() {
               <Clock3 />
               How long to cook?
             </Button>
+            <Button variant="ghost" role="tab" aria-selected={mode === "calories"} className={`mode-tab ${mode === "calories" ? "active" : ""}`} onClick={() => switchMode("calories")}><Camera />Meal calories</Button>
           </div>
           <div className="workspace-grid">
-            <div>
+            <div className="min-w-0">
+              {mode === "calories" ? <MealPhoto /> : <>
               <h2 className="section-title">
                 {mode === "recipes"
                   ? "Let’s peek inside your kitchen"
@@ -518,6 +434,7 @@ function Index() {
                   {result.timing.safety && <p className="safety-note">{result.timing.safety}</p>}
                 </div>
               )}
+              </>}
             </div>
             <aside className="kitchen-aside">
               <div className="tip">
