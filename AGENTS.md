@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Cooking assistant
+
+- Keep cooking input validation, timer math, and safe source-link handling in the cooking feature contracts so the UI and server share the same rules.
+- Run AI and online recipe research only inside server-function handlers; return validated structured results so credentials stay private and the UI handles failures.
+- Keep illustrative starter recipes distinct from live researched results; show source links and missing ingredients explicitly to avoid misrepresenting feasibility.
