@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796049617226,
+      "tag": "0000_create_push_timer_alerts",
+      "breakpoints": true
+    }
+  ]
 }

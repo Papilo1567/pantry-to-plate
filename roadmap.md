@@ -8,5 +8,5 @@
 
 - [x] Add meal camera/upload and AI calorie estimates.
 - [x] Add persistent timer, permission requests, and audible alerts.
-- [ ] Enable closed-app timer alerts — blocked: Firebase connection was declined; browser-only alarms cannot guarantee delivery after suspension or closure.
+- [ ] Enable closed-app timer alerts with Firebase Cloud Messaging and background notification registration.
 - [x] Verify photo estimation and timer alerts.

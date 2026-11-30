@@ -10,33 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicJobsSendTimerAlertsRouteImport } from './routes/api/public/jobs/send-timer-alerts'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsSendTimerAlertsRoute =
+  ApiPublicJobsSendTimerAlertsRouteImport.update({
+    id: '/api/public/jobs/send-timer-alerts',
+    path: '/api/public/jobs/send-timer-alerts',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/jobs/send-timer-alerts': typeof ApiPublicJobsSendTimerAlertsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/jobs/send-timer-alerts': typeof ApiPublicJobsSendTimerAlertsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/jobs/send-timer-alerts': typeof ApiPublicJobsSendTimerAlertsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/jobs/send-timer-alerts'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/jobs/send-timer-alerts'
+  id: '__root__' | '/' | '/api/public/jobs/send-timer-alerts'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicJobsSendTimerAlertsRoute: typeof ApiPublicJobsSendTimerAlertsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +59,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/send-timer-alerts': {
+      id: '/api/public/jobs/send-timer-alerts'
+      path: '/api/public/jobs/send-timer-alerts'
+      fullPath: '/api/public/jobs/send-timer-alerts'
+      preLoaderRoute: typeof ApiPublicJobsSendTimerAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicJobsSendTimerAlertsRoute: ApiPublicJobsSendTimerAlertsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calorieEstimate, mealPhotoInput, savedTimer, cookingInput, remainingSeconds, safeRecipeUrl } from "./contracts";
+import { calorieEstimate, isSchedulableDeadline, mealPhotoInput, savedTimer, cookingInput, remainingSeconds, safeRecipeUrl } from "./contracts";
 describe("Cooking inputs", () => {
   it("accepts ingredients and kitchen equipment including a knife", () => {
     const input = cookingInput.parse({
@@ -59,5 +59,11 @@ describe("Cooking inputs", () => {
     const timer = savedTimer.parse({ minutes: 10, seconds: 600, deadline: 600000, finished: false });
     expect(remainingSeconds(timer.deadline ?? 0, 590000)).toBe(10);
     expect(remainingSeconds(timer.deadline ?? 0, 650000)).toBe(0);
+  });
+  it("only schedules future push alerts within the timer limit", () => {
+    const now = 1000000;
+    expect(isSchedulableDeadline(now + 180 * 60 * 1000, now)).toBe(true);
+    expect(isSchedulableDeadline(now - 1, now)).toBe(false);
+    expect(isSchedulableDeadline(now + 181 * 60 * 1000, now)).toBe(false);
   });
 });

@@ -35,6 +35,9 @@
   --color-coral: var(--coral);
   --color-coral-soft: var(--coral-soft);
   --color-overlay: var(--overlay);
+  --color-google-background: var(--google-background);
+  --color-google-foreground: var(--google-foreground);
+  --color-google-border: var(--google-border);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -81,6 +84,9 @@
   --coral: oklch(0.61 0.16 32);
   --coral-soft: oklch(0.965 0.025 35);
   --overlay: oklch(0.2 0.02 150 / 50%);
+  --google-background: oklch(1 0 0);
+  --google-foreground: oklch(0.241 0 0);
+  --google-border: oklch(0.552 0.005 155);
   --radius: 0.5rem;
   --background: oklch(0.985 0.003 140);
   --foreground: oklch(0.27 0.025 150);
@@ -118,6 +124,9 @@
 
 .dark {
   color-scheme: dark;
+  --google-background: oklch(0.177 0 0);
+  --google-foreground: oklch(0.905 0 0);
+  --google-border: oklch(0.638 0.005 155);
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
