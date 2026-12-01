@@ -1,7 +1,9 @@
 # Cooking app
 
-- [ ] Replace Lovable sign-in with email/password after the user confirms the account provider.
-- [ ] Store user profiles with owner-only access after the account provider is confirmed.
+- [ ] Replace Lovable sign-in with Firebase email/password and Google accounts.
+- [ ] Store owner-only profiles, cooking progress, and settings in Firestore with cross-device sync.
+- [ ] Move timer subscriptions and delivery to Firebase-backed storage.
+- [ ] Verify Firebase sign-in and cross-device readback; enable provider services and secure storage rules if needed.
 - [x] Add a persistent header theme toggle and full charcoal dark theme.
 
 - [x] Build ingredient and equipment input with meal discovery.
