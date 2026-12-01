@@ -72,6 +72,6 @@ export const savedTimer = z.object({
 });
 
 export function isSchedulableDeadline(deadline: number, now: number) {
-  const maximumWindow = (180 * 60 + 60) * 1000;
+  const maximumWindow = 180 * 60 * 1000;
   return Number.isInteger(deadline) && deadline > now && deadline <= now + maximumWindow;
 }

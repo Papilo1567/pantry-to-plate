@@ -63,6 +63,8 @@ describe("Cooking inputs", () => {
   it("only schedules future push alerts within the timer limit", () => {
     const now = 1000000;
     expect(isSchedulableDeadline(now + 180 * 60 * 1000, now)).toBe(true);
+    expect(isSchedulableDeadline(now + 180 * 60 * 1000 + 1, now)).toBe(false);
+    expect(isSchedulableDeadline(now, now)).toBe(false);
     expect(isSchedulableDeadline(now - 1, now)).toBe(false);
     expect(isSchedulableDeadline(now + 181 * 60 * 1000, now)).toBe(false);
   });
