@@ -33,6 +33,8 @@ use the editor.
 
 ## Cooking assistant
 
+- Keep the theme preference in a dedicated header control that applies the root dark class and persists an explicit choice; this themes shared controls and cooking views together.
+
 - Keep cooking input validation, timer math, and safe source-link handling in the cooking feature contracts so the UI and server share the same rules.
 - Run AI and online recipe research only inside server-function handlers; return validated structured results so credentials stay private and the UI handles failures.
 - Keep illustrative starter recipes distinct from live researched results; show source links and missing ingredients explicitly to avoid misrepresenting feasibility.

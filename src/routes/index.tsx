@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import cover from "@/assets/kitchen-cover.jpg";
 import { examples } from "@/features/cooking/examples";
@@ -173,6 +174,7 @@ function Index() {
         <span className="header-note">
           <Leaf size={14} /> A little less waste. A lot more flavor.
         </span>
+        <ThemeToggle />
       </header>
       <main className="page-width">
         <section className="cover">
