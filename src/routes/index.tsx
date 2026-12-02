@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, type SetStateAction } from "react";
 import {
   ArrowRight,
   ChefHat,
@@ -23,17 +23,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { AccountMenu } from "@/features/account/account-menu";
+import { useSyncedState } from "@/features/account/use-synced-state";
+import { progressSchema } from "@/features/account/contracts";
+import { useAccount } from "@/features/account/provider";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import cover from "@/assets/kitchen-cover.jpg";
 import { examples } from "@/features/cooking/examples";
 import { getCookingHelp } from "@/features/cooking/cooking.functions";
 import { KitchenTimer } from "@/features/cooking/kitchen-timer";
 import { MealPhoto } from "@/features/cooking/meal-photo";
-import {
-  safeRecipeUrl,
-  type Recipe,
-  type CookingResult,
-} from "@/features/cooking/contracts";
+import { safeRecipeUrl, type Recipe, type CookingResult } from "@/features/cooking/contracts";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -70,21 +70,34 @@ const kitchenTools = [
 ];
 
 function Index() {
-  const [mode, setMode] = useState<"recipes" | "timing" | "calories">("recipes");
-  const [ingredients, setIngredients] = useState<string[]>([]);
+  const { user } = useAccount();
+  const [progress, setProgress, progressSync] = useSyncedState("cooking", progressSchema, {
+    mode: "recipes",
+    ingredients: [],
+    equipment: ["Knife", "Cutting board", "Frying pan", "Stove"],
+    dish: "",
+    preferences: "",
+    result: null,
+  });
+  const { mode, ingredients, equipment, dish, preferences, result } = progress;
+  const setMode = (mode: typeof progress.mode) => setProgress((old) => ({ ...old, mode }));
+  const setIngredients = (value: SetStateAction<string[]>) =>
+    setProgress((old) => ({
+      ...old,
+      ingredients: typeof value === "function" ? value(old.ingredients) : value,
+    }));
+  const setEquipment = (value: SetStateAction<string[]>) =>
+    setProgress((old) => ({
+      ...old,
+      equipment: typeof value === "function" ? value(old.equipment) : value,
+    }));
+  const setDish = (dish: string) => setProgress((old) => ({ ...old, dish }));
+  const setPreferences = (preferences: string) => setProgress((old) => ({ ...old, preferences }));
+  const setResult = (result: CookingResult | null) => setProgress((old) => ({ ...old, result }));
   const [ingredient, setIngredient] = useState("");
-  const [equipment, setEquipment] = useState<string[]>([
-    "Knife",
-    "Cutting board",
-    "Frying pan",
-    "Stove",
-  ]);
   const [customTool, setCustomTool] = useState("");
-  const [dish, setDish] = useState("");
-  const [preferences, setPreferences] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<CookingResult | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const cookingHelp = useServerFn(getCookingHelp);
   const addIngredient = (value: string) => {
@@ -175,6 +188,7 @@ function Index() {
           <Leaf size={14} /> A little less waste. A lot more flavor.
         </span>
         <ThemeToggle />
+        <AccountMenu />
       </header>
       <main className="page-width">
         <section className="cover">
@@ -206,6 +220,16 @@ function Index() {
           </span>
         </section>
         <section className="workspace" aria-label="Cooking workspace">
+          {user && (
+            <p className="mb-3 text-xs text-muted-foreground" role="status">
+              {progressSync.error ||
+                (progressSync.saving
+                  ? "Saving cooking progress…"
+                  : progressSync.loaded
+                    ? "Cooking progress synced"
+                    : "Loading cooking progress…")}
+            </p>
+          )}
           <div className="mode-tabs" role="tablist" aria-label="Cooking mode">
             <Button
               variant="ghost"
@@ -227,216 +251,231 @@ function Index() {
               <Clock3 />
               How long to cook?
             </Button>
-            <Button variant="ghost" role="tab" aria-selected={mode === "calories"} className={`mode-tab ${mode === "calories" ? "active" : ""}`} onClick={() => switchMode("calories")}><Camera />Meal calories</Button>
+            <Button
+              variant="ghost"
+              role="tab"
+              aria-selected={mode === "calories"}
+              className={`mode-tab ${mode === "calories" ? "active" : ""}`}
+              onClick={() => switchMode("calories")}
+            >
+              <Camera />
+              Meal calories
+            </Button>
           </div>
           <div className="workspace-grid">
             <div className="min-w-0">
-              {mode === "calories" ? <MealPhoto /> : <>
-              <h2 className="section-title">
-                {mode === "recipes"
-                  ? "Let’s peek inside your kitchen"
-                  : "Let’s get the timing right"}
-              </h2>
-              <p className="section-copy">
-                {mode === "recipes"
-                  ? "A few ingredients, a few tools, and a little possibility."
-                  : "Tell us your dish, quantity, and how you’re cooking it."}
-              </p>
-              {mode === "recipes" ? (
-                <div className="form-block">
-                  <label htmlFor="ingredients" className="field-label">
-                    <Wheat />
-                    What ingredients do you have?
-                  </label>
-                  <div className="ingredient-box">
-                    <Input
-                      id="ingredients"
-                      placeholder="e.g. tomatoes, eggs, rice…"
-                      value={ingredient}
-                      maxLength={500}
-                      onChange={(e) => setIngredient(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addIngredient(ingredient);
-                        }
-                      }}
-                    />
-                    <Button
-                      className="add-button"
-                      size="icon"
-                      aria-label="Add ingredients"
-                      title="Add ingredients"
-                      onClick={() => addIngredient(ingredient)}
-                    >
-                      <Plus />
-                    </Button>
-                  </div>
-                  <div className="chips">
-                    {ingredients.map((item) => (
-                      <Button
-                        key={item}
-                        variant="secondary"
-                        className="ingredient-chip"
-                        aria-label={`Remove ${item}`}
-                        onClick={() => setIngredients((old) => old.filter((x) => x !== item))}
-                      >
-                        {item}
-                        <X size={12} />
-                      </Button>
-                    ))}
-                  </div>
-                  <div className="suggestions">
-                    <span>A few ideas:</span>
-                    {["Eggs", "Rice", "Tomatoes", "Chicken", "Pasta"].map((item) => (
-                      <Button
-                        key={item}
-                        variant="ghost"
-                        onClick={() => addIngredient(item)}
-                        disabled={ingredients.includes(item)}
-                      >
-                        <Plus size={11} />
-                        {item}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+              {mode === "calories" ? (
+                <MealPhoto />
               ) : (
-                <div className="form-block">
-                  <label htmlFor="dish" className="field-label">
-                    <CookingPot />
-                    What are you cooking?
-                  </label>
-                  <Input
-                    id="dish"
-                    value={dish}
-                    maxLength={500}
-                    onChange={(e) => setDish(e.target.value)}
-                    placeholder="e.g. 2 chicken breasts, baking at 200°C"
-                    className="h-12 bg-card"
-                  />
-                </div>
-              )}
-              <div className="form-block">
-                <div className="field-label">
-                  <Utensils />
-                  What equipment is available?
-                </div>
-                <div className="equipment-grid">
-                  {[...new Set([...kitchenTools, ...equipment])].map((tool) => (
-                    <Button
-                      key={tool}
-                      variant="outline"
-                      aria-pressed={equipment.includes(tool)}
-                      className={`equipment-button ${equipment.includes(tool) ? "selected" : ""}`}
-                      onClick={() =>
-                        setEquipment((old) =>
-                          old.includes(tool) ? old.filter((x) => x !== tool) : [...old, tool],
-                        )
-                      }
-                    >
-                      {equipment.includes(tool) && <Check size={13} />}
-                      {tool}
-                    </Button>
-                  ))}
-                </div>
-                <div className="ingredient-box mt-3">
-                  <Input
-                    aria-label="Other kitchen equipment"
-                    placeholder="Other equipment, e.g. air fryer…"
-                    value={customTool}
-                    maxLength={80}
-                    onChange={(e) => setCustomTool(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        setEquipment((old) =>
-                          [...new Set([...old, customTool.trim()])].filter(Boolean),
-                        );
-                        setCustomTool("");
-                      }
-                    }}
-                  />
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Add equipment"
-                    title="Add equipment"
-                    onClick={() => {
-                      setEquipment((old) =>
-                        [...new Set([...old, customTool.trim()])].filter(Boolean),
-                      );
-                      setCustomTool("");
-                    }}
-                  >
-                    <Plus />
-                  </Button>
-                </div>
-              </div>
-              <div className="form-block">
-                <label htmlFor="preferences" className="field-label">
-                  <Leaf />
-                  Anything else?{" "}
-                  <span className="font-normal text-muted-foreground">(optional)</span>
-                </label>
-                <Input
-                  id="preferences"
-                  value={preferences}
-                  maxLength={500}
-                  onChange={(e) => setPreferences(e.target.value)}
-                  placeholder="Dietary needs, allergies, or time available…"
-                  className="bg-card h-10"
-                />
-              </div>
-              <div className="form-bottom">
-                <Button onClick={submit} disabled={busy} className="discover-button">
-                  {busy ? (
-                    <LoaderCircle className="animate-spin" />
-                  ) : mode === "recipes" ? (
-                    <Sparkles />
+                <>
+                  <h2 className="section-title">
+                    {mode === "recipes"
+                      ? "Let’s peek inside your kitchen"
+                      : "Let’s get the timing right"}
+                  </h2>
+                  <p className="section-copy">
+                    {mode === "recipes"
+                      ? "A few ingredients, a few tools, and a little possibility."
+                      : "Tell us your dish, quantity, and how you’re cooking it."}
+                  </p>
+                  {mode === "recipes" ? (
+                    <div className="form-block">
+                      <label htmlFor="ingredients" className="field-label">
+                        <Wheat />
+                        What ingredients do you have?
+                      </label>
+                      <div className="ingredient-box">
+                        <Input
+                          id="ingredients"
+                          placeholder="e.g. tomatoes, eggs, rice…"
+                          value={ingredient}
+                          maxLength={500}
+                          onChange={(e) => setIngredient(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addIngredient(ingredient);
+                            }
+                          }}
+                        />
+                        <Button
+                          className="add-button"
+                          size="icon"
+                          aria-label="Add ingredients"
+                          title="Add ingredients"
+                          onClick={() => addIngredient(ingredient)}
+                        >
+                          <Plus />
+                        </Button>
+                      </div>
+                      <div className="chips">
+                        {ingredients.map((item) => (
+                          <Button
+                            key={item}
+                            variant="secondary"
+                            className="ingredient-chip"
+                            aria-label={`Remove ${item}`}
+                            onClick={() => setIngredients((old) => old.filter((x) => x !== item))}
+                          >
+                            {item}
+                            <X size={12} />
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="suggestions">
+                        <span>A few ideas:</span>
+                        {["Eggs", "Rice", "Tomatoes", "Chicken", "Pasta"].map((item) => (
+                          <Button
+                            key={item}
+                            variant="ghost"
+                            onClick={() => addIngredient(item)}
+                            disabled={ingredients.includes(item)}
+                          >
+                            <Plus size={11} />
+                            {item}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
                   ) : (
-                    <Clock3 />
+                    <div className="form-block">
+                      <label htmlFor="dish" className="field-label">
+                        <CookingPot />
+                        What are you cooking?
+                      </label>
+                      <Input
+                        id="dish"
+                        value={dish}
+                        maxLength={500}
+                        onChange={(e) => setDish(e.target.value)}
+                        placeholder="e.g. 2 chicken breasts, baking at 200°C"
+                        className="h-12 bg-card"
+                      />
+                    </div>
                   )}
-                  {busy
-                    ? mode === "recipes"
-                      ? "Searching for recipes…"
-                      : "Checking cooking time…"
-                    : mode === "recipes"
-                      ? "Find something delicious"
-                      : "Get cooking time"}
-                  {!busy && <ArrowRight />}
-                </Button>
-                <span className="web-note">
-                  <Globe size={13} />
-                  {mode === "recipes"
-                    ? "Fresh ideas from across the web"
-                    : "Practical, thoughtful cooking advice"}
-                </span>
-              </div>
-              {error && (
-                <p className="error-note" role="alert">
-                  {error}
-                </p>
-              )}
-              {mode === "timing" && result?.timing.title && (
-                <div className="advice-panel" aria-live="polite">
-                  <h3>{result.timing.title}</h3>
-                  <p>{result.timing.advice}</p>
-                  {result.timing.minutes > 0 && (
-                    <p className="font-semibold text-primary">
-                      Suggested timer: {result.timing.minutes} minutes
+                  <div className="form-block">
+                    <div className="field-label">
+                      <Utensils />
+                      What equipment is available?
+                    </div>
+                    <div className="equipment-grid">
+                      {[...new Set([...kitchenTools, ...equipment])].map((tool) => (
+                        <Button
+                          key={tool}
+                          variant="outline"
+                          aria-pressed={equipment.includes(tool)}
+                          className={`equipment-button ${equipment.includes(tool) ? "selected" : ""}`}
+                          onClick={() =>
+                            setEquipment((old) =>
+                              old.includes(tool) ? old.filter((x) => x !== tool) : [...old, tool],
+                            )
+                          }
+                        >
+                          {equipment.includes(tool) && <Check size={13} />}
+                          {tool}
+                        </Button>
+                      ))}
+                    </div>
+                    <div className="ingredient-box mt-3">
+                      <Input
+                        aria-label="Other kitchen equipment"
+                        placeholder="Other equipment, e.g. air fryer…"
+                        value={customTool}
+                        maxLength={80}
+                        onChange={(e) => setCustomTool(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            setEquipment((old) =>
+                              [...new Set([...old, customTool.trim()])].filter(Boolean),
+                            );
+                            setCustomTool("");
+                          }
+                        }}
+                      />
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Add equipment"
+                        title="Add equipment"
+                        onClick={() => {
+                          setEquipment((old) =>
+                            [...new Set([...old, customTool.trim()])].filter(Boolean),
+                          );
+                          setCustomTool("");
+                        }}
+                      >
+                        <Plus />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="form-block">
+                    <label htmlFor="preferences" className="field-label">
+                      <Leaf />
+                      Anything else?{" "}
+                      <span className="font-normal text-muted-foreground">(optional)</span>
+                    </label>
+                    <Input
+                      id="preferences"
+                      value={preferences}
+                      maxLength={500}
+                      onChange={(e) => setPreferences(e.target.value)}
+                      placeholder="Dietary needs, allergies, or time available…"
+                      className="bg-card h-10"
+                    />
+                  </div>
+                  <div className="form-bottom">
+                    <Button onClick={submit} disabled={busy} className="discover-button">
+                      {busy ? (
+                        <LoaderCircle className="animate-spin" />
+                      ) : mode === "recipes" ? (
+                        <Sparkles />
+                      ) : (
+                        <Clock3 />
+                      )}
+                      {busy
+                        ? mode === "recipes"
+                          ? "Searching for recipes…"
+                          : "Checking cooking time…"
+                        : mode === "recipes"
+                          ? "Find something delicious"
+                          : "Get cooking time"}
+                      {!busy && <ArrowRight />}
+                    </Button>
+                    <span className="web-note">
+                      <Globe size={13} />
+                      {mode === "recipes"
+                        ? "Fresh ideas from across the web"
+                        : "Practical, thoughtful cooking advice"}
+                    </span>
+                  </div>
+                  {error && (
+                    <p className="error-note" role="alert">
+                      {error}
                     </p>
                   )}
-                  <ol>
-                    {result.timing.steps.map((step, i) => (
-                      <li key={step}>
-                        {i + 1}. {step}
-                      </li>
-                    ))}
-                  </ol>
-                  {result.timing.safety && <p className="safety-note">{result.timing.safety}</p>}
-                </div>
+                  {mode === "timing" && result?.timing.title && (
+                    <div className="advice-panel" aria-live="polite">
+                      <h3>{result.timing.title}</h3>
+                      <p>{result.timing.advice}</p>
+                      {result.timing.minutes > 0 && (
+                        <p className="font-semibold text-primary">
+                          Suggested timer: {result.timing.minutes} minutes
+                        </p>
+                      )}
+                      <ol>
+                        {result.timing.steps.map((step, i) => (
+                          <li key={step}>
+                            {i + 1}. {step}
+                          </li>
+                        ))}
+                      </ol>
+                      {result.timing.safety && (
+                        <p className="safety-note">{result.timing.safety}</p>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
-              </>}
             </div>
             <aside className="kitchen-aside">
               <div className="tip">

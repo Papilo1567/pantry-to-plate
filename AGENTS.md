@@ -33,6 +33,11 @@ use the editor.
 
 ## Cooking assistant
 
+- Use a shared lazily initialized Firebase app and auth provider; one initializer avoids duplicate apps and keeps browser SDK work out of SSR.
+- Store each feature's validated progress in its own owner-only Firestore document and subscribe after auth hydration; wait for initial read before writes to avoid overwriting remote progress.
+- Attach Firebase ID tokens to app server calls and verify issuer, audience, expiry, signature, and owner before accessing timer documents; Firebase is intentionally the sole visitor account system.
+- Keep background timer delivery in the existing authenticated scheduled handler using Firestore service-account authorization and FCM connector delivery; account data never requires a Cloud visitor account.
+
 - Keep the theme preference in a dedicated header control that applies the root dark class and persists an explicit choice; this themes shared controls and cooking views together.
 
 - Keep cooking input validation, timer math, and safe source-link handling in the cooking feature contracts so the UI and server share the same rules.

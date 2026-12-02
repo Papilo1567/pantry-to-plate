@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    match /users/{uid}/state/{feature} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid)
+        && feature in ['profile', 'settings', 'cooking', 'meal', 'timer']
+        && (feature != 'profile' || (request.resource.data.keys().hasOnly(['displayName']) && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80))
+        && (feature != 'settings' || (request.resource.data.keys().hasOnly(['theme']) && request.resource.data.theme in ['system', 'light', 'dark']))
+        && (feature != 'timer' || (request.resource.data.minutes is int && request.resource.data.minutes >= 1 && request.resource.data.minutes <= 180 && request.resource.data.seconds >= 0 && request.resource.data.seconds <= 10800));
+    }
+    match /users/{uid}/devices/{device} {
+      allow read, delete: if owner(uid);
+      allow create, update: if owner(uid) && request.resource.data.keys().hasOnly(['token'])
+        && request.resource.data.token is string && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096;
+    }
+    match /timerAlerts/{alert} {
+      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['userId', 'subscriptionId', 'token', 'deadline', 'minutes', 'status'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.deadline is int
+        && request.resource.data.deadline > request.time.toMillis()
+        && request.resource.data.deadline <= request.time.toMillis() + 10800000
+        && request.resource.data.minutes is int && request.resource.data.minutes >= 1 && request.resource.data.minutes <= 180
+        && request.resource.data.token == get(/databases/$(database)/documents/users/$(request.auth.uid)/devices/$(request.resource.data.subscriptionId)).data.token;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'cancelled';
+    }
+  }
+}

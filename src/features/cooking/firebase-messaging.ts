@@ -1,12 +1,5 @@
-const appId = import.meta.env['VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_APP_ID'] ?? "";
-const vapidKey = import.meta.env['VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_VAPID_KEY'] ?? "";
-
-const firebaseConfig = {
-  apiKey: import.meta.env['VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_WEB_API_KEY'] ?? "",
-  projectId: import.meta.env['VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_PROJECT_ID'] ?? "",
-  appId,
-  messagingSenderId: appId.split(":")[1] ?? "",
-};
+import { firebaseConfig, getFirebase } from "@/features/account/firebase";
+const vapidKey = import.meta.env["VITE_LOVABLE_CONNECTOR_FIREBASE_MESSAGING_VAPID_KEY"] ?? "";
 
 export type PushResult =
   | { status: "registered"; token: string }
@@ -40,8 +33,8 @@ export async function enablePush(): Promise<PushResult> {
   const serviceWorkerRegistration = await navigator.serviceWorker.register(
     `/firebase-messaging-sw.js?${query}`,
   );
-  const { initializeApp } = await import("firebase/app");
-  const messaging = getMessaging(initializeApp(firebaseConfig));
+  const { app } = await getFirebase();
+  const messaging = getMessaging(app);
   const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration });
   return token ? { status: "registered", token } : { status: "denied" };
 }

@@ -3,13 +3,15 @@ import { z } from "zod";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
 const jobBody = z.object({ job: z.literal("send-due-timer-alerts") }).strict();
+const dueAlertSchema = z.object({
+  userId: z.string(),
+  subscriptionId: z.string().uuid(),
+  token: z.string(),
+  deadline: z.number(),
+  status: z.enum(["pending", "sending"]),
+  leaseUntil: z.number().optional(),
+});
 const gatewayUrl = "https://connector-gateway.lovable.dev/firebase_messaging";
-
-type DueAlert = {
-  id: string;
-  subscription_id: string;
-  push_subscriptions: { token: string } | { token: string }[] | null;
-};
 
 export const Route = createFileRoute("/api/public/jobs/send-timer-alerts")({
   server: {
@@ -17,62 +19,95 @@ export const Route = createFileRoute("/api/public/jobs/send-timer-alerts")({
       POST: async ({ request }) => {
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
-
-        const parsedBody = jobBody.safeParse(await request.json().catch(() => null));
-        if (!parsedBody.success) return Response.json({ error: "Invalid scheduled job body" }, { status: 400 });
-
+        if (!jobBody.safeParse(await request.json().catch(() => null)).success)
+          return Response.json({ error: "Invalid scheduled job body" }, { status: 400 });
         const lovableApiKey = process.env["LOVABLE_API_KEY"];
         const connectionApiKey = process.env["FIREBASE_MESSAGING_API_KEY"];
-        if (!lovableApiKey || !connectionApiKey) {
-          return Response.json({ error: "Firebase messaging is not configured" }, { status: 500 });
-        }
-
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin
-          .from("timer_alerts")
-          .select("id, subscription_id, push_subscriptions!inner(token)")
-          .eq("status", "pending")
-          .lte("deadline", new Date().toISOString())
-          .order("deadline", { ascending: true })
-          .limit(30);
-        if (error) {
-          console.error("Could not load due timer alerts", error);
-          return Response.json({ error: error.message }, { status: 500 });
-        }
-
-        const dueAlerts = (data ?? []) as unknown as DueAlert[];
-        const counts = { sent: 0, retried: 0, failed: 0, stale: 0, skipped: 0 };
-        const providerErrors: string[] = [];
-
-        // The server runtime allows six outbound requests at once.
-        for (let offset = 0; offset < dueAlerts.length; offset += 6) {
-          await Promise.all(
-            dueAlerts.slice(offset, offset + 6).map(async (alert) => {
-              const relation = Array.isArray(alert.push_subscriptions)
-                ? alert.push_subscriptions[0]
-                : alert.push_subscriptions;
-              if (!relation?.token) {
-                counts.failed += 1;
-                return;
-              }
-
-              const { data: claimed, error: claimError } = await supabaseAdmin
-                .from("timer_alerts")
-                .update({ status: "sending" })
-                .eq("id", alert.id)
-                .eq("status", "pending")
-                .select("id")
-                .maybeSingle();
-              if (claimError) {
-                console.error("Could not claim timer alert", claimError);
-                counts.failed += 1;
-                return;
-              }
-              if (!claimed) {
-                counts.skipped += 1;
-                return;
-              }
-
+        const account = process.env["FIREBASE_SERVICE_ACCOUNT_JSON"];
+        if (!lovableApiKey || !connectionApiKey || !account)
+          return Response.json(
+            { error: "Firebase background delivery setup is incomplete." },
+            { status: 503 },
+          );
+        try {
+          const { firestoreRequest, getFirestoreAdminToken, decodeFields, encodeFields } =
+            await import("@/features/account/firestore.server");
+          const adminToken = await getFirestoreAdminToken(account);
+          const now = Date.now();
+          const rows = await firestoreRequest(adminToken, ":runQuery", "POST", {
+            structuredQuery: {
+              from: [{ collectionId: "timerAlerts" }],
+              where: {
+                compositeFilter: {
+                  op: "AND",
+                  filters: [
+                    {
+                      fieldFilter: {
+                        field: { fieldPath: "status" },
+                        op: "IN",
+                        value: {
+                          arrayValue: {
+                            values: [{ stringValue: "pending" }, { stringValue: "sending" }],
+                          },
+                        },
+                      },
+                    },
+                    {
+                      fieldFilter: {
+                        field: { fieldPath: "deadline" },
+                        op: "LESS_THAN_OR_EQUAL",
+                        value: { integerValue: String(now) },
+                      },
+                    },
+                  ],
+                },
+              },
+              orderBy: [{ field: { fieldPath: "deadline" }, direction: "ASCENDING" }],
+              limit: 30,
+            },
+          });
+          const counts = { sent: 0, retried: 0, failed: 0, skipped: 0 };
+          for (const row of rows) {
+            if (!row.document) continue;
+            const parsed = dueAlertSchema.safeParse(decodeFields(row.document));
+            if (!parsed.success) {
+              counts.failed++;
+              continue;
+            }
+            const alert = parsed.data;
+            if (alert.status === "sending" && (alert.leaseUntil ?? 0) > now) {
+              counts.skipped++;
+              continue;
+            }
+            const id = z.string().uuid().parse(row.document.name.split("/").at(-1));
+            try {
+              await firestoreRequest(
+                adminToken,
+                `/timerAlerts/${id}?updateMask.fieldPaths=status&updateMask.fieldPaths=leaseUntil&currentDocument.updateTime=${encodeURIComponent(row.document.updateTime)}`,
+                "PATCH",
+                { fields: encodeFields({ status: "sending", leaseUntil: now + 120000 }) },
+              );
+            } catch {
+              counts.skipped++;
+              continue;
+            }
+            // A disabled device must not receive a previously scheduled notification.
+            try {
+              await firestoreRequest(
+                adminToken,
+                `/users/${alert.userId}/devices/${alert.subscriptionId}`,
+              );
+            } catch {
+              await firestoreRequest(
+                adminToken,
+                `/timerAlerts/${id}?updateMask.fieldPaths=status`,
+                "PATCH",
+                { fields: encodeFields({ status: "cancelled" }) },
+              );
+              counts.skipped++;
+              continue;
+            }
+            try {
               const response = await fetch(`${gatewayUrl}/v1/projects/_/messages:send`, {
                 method: "POST",
                 headers: {
@@ -82,56 +117,48 @@ export const Route = createFileRoute("/api/public/jobs/send-timer-alerts")({
                 },
                 body: JSON.stringify({
                   message: {
-                    token: relation.token,
+                    token: alert.token,
                     notification: {
                       title: "Pantry to Plate — Time’s up!",
                       body: "Check your food. Your kitchen timer has finished.",
                     },
                     data: { path: "/" },
-                    webpush: {
-                      notification: { tag: "kitchen-timer", requireInteraction: true },
-                    },
+                    webpush: { notification: { tag: "kitchen-timer", requireInteraction: true } },
                   },
                 }),
               });
-
-              if (response.ok) {
-                const { error: sentError } = await supabaseAdmin
-                  .from("timer_alerts")
-                  .update({ status: "sent", sent_at: new Date().toISOString() })
-                  .eq("id", alert.id);
-                if (sentError) console.error("Push sent but status could not be saved", sentError);
-                counts.sent += 1;
-                return;
-              }
-
-              const errorBody = await response.text();
-              console.error(`FCM send failed [${response.status}]: ${errorBody}`);
-              const staleToken =
-                response.status === 404 ||
-                (response.status === 400 && /INVALID_ARGUMENT|UNREGISTERED/i.test(errorBody));
-              if (staleToken) {
-                await supabaseAdmin.from("push_subscriptions").delete().eq("id", alert.subscription_id);
-                counts.stale += 1;
-                return;
-              }
-
               const retryable = response.status === 429 || response.status >= 500;
-              await supabaseAdmin
-                .from("timer_alerts")
-                .update({ status: retryable ? "pending" : "failed" })
-                .eq("id", alert.id);
-              if (retryable) counts.retried += 1;
-              else counts.failed += 1;
-              providerErrors.push(`FCM send failed [${response.status}]: ${errorBody.slice(0, 1000)}`);
-            }),
+              if (!response.ok) {
+                await response.text();
+                console.error(`Firebase timer delivery failed (${response.status})`);
+              }
+              await firestoreRequest(
+                adminToken,
+                `/timerAlerts/${id}?updateMask.fieldPaths=status`,
+                "PATCH",
+                {
+                  fields: encodeFields({
+                    status: response.ok ? "sent" : retryable ? "pending" : "failed",
+                  }),
+                },
+              );
+              if (response.ok) counts.sent++;
+              else if (retryable) counts.retried++;
+              else counts.failed++;
+            } catch {
+              counts.retried++; /* The expired lease allows the next scheduled run to retry. */
+            }
+          }
+          return Response.json({ success: counts.failed === 0, ...counts });
+        } catch {
+          return Response.json(
+            {
+              error:
+                "Firebase timer delivery could not reach storage. Check service account permissions and Firestore indexes.",
+            },
+            { status: 503 },
           );
         }
-
-        return Response.json(
-          { success: providerErrors.length === 0, ...counts, providerErrors },
-          { status: providerErrors.length > 0 && counts.sent === 0 ? 502 : 200 },
-        );
       },
     },
   },
