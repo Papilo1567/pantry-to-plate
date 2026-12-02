@@ -21,6 +21,7 @@ vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, ...parts: string[]) => parts.join("/"),
   onSnapshot: (
     path: string,
+    _options: { includeMetadataChanges: boolean },
     callback: typeof fake.callbacks extends Map<string, infer C> ? C : never,
   ) => {
     fake.callbacks.set(path, callback);
@@ -62,6 +63,7 @@ describe("saved Firebase profile syncing", () => {
     await waitFor(() =>
       expect(fake.docs.get("users/account-a/state/profile")).toEqual({ displayName: "Jesse Cook" }),
     );
+    await waitFor(() => expect(first.result.current[2].saving).toBe(false));
     first.unmount();
     const second = renderHook(() => useSyncedState("profile", profileSchema, { displayName: "" }));
     await waitFor(() => expect(second.result.current[0].displayName).toBe("Jesse Cook"));

@@ -34,6 +34,7 @@ export function useSyncedState<T>(name: string, schema: ZodType<T>, initial: T) 
       if (disposed) return;
       unsubscribe = onSnapshot(
         doc(db, "users", uid, "state", name),
+        { includeMetadataChanges: true },
         (snapshot) => {
           if (disposed) return;
           if (snapshot.exists()) {
