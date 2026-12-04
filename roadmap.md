@@ -17,3 +17,8 @@
 - [x] Add persistent timer, permission requests, and audible alerts.
 - [ ] Verify closed-app timer delivery after Firebase activation and the service-account secret are complete.
 - [x] Verify photo estimation and timer alerts.
+
+## Profile and leveling
+- [ ] Build profile dashboard, saved dishes, XP rewards, milestone badges, and level notices.
+- [ ] Publish private Firebase gamification rules and verify real-account rewards/readback.
+- [ ] Assign verified Owner account — waiting for primary email.

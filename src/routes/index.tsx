@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type SetStateAction } from "react";
 import {
@@ -14,6 +14,8 @@ import {
   Lightbulb,
   LoaderCircle,
   Plus,
+  Bookmark,
+  UserRound,
   Search,
   Sparkles,
   Utensils,
@@ -27,6 +29,7 @@ import { AccountMenu } from "@/features/account/account-menu";
 import { useSyncedState } from "@/features/account/use-synced-state";
 import { progressSchema } from "@/features/account/contracts";
 import { useAccount } from "@/features/account/provider";
+import { useGamification } from "@/features/gamification/provider";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import cover from "@/assets/kitchen-cover.jpg";
 import { examples } from "@/features/cooking/examples";
@@ -71,6 +74,8 @@ const kitchenTools = [
 
 function Index() {
   const { user } = useAccount();
+  const { award, error: rewardError } = useGamification();
+  const [savingDish, setSavingDish] = useState(false);
   const [progress, setProgress, progressSync] = useSyncedState("cooking", progressSchema, {
     mode: "recipes",
     ingredients: [],
@@ -149,7 +154,10 @@ function Index() {
       const response = await cookingHelp({
         data: { mode, ingredients: allIngredients, equipment: allEquipment, dish, preferences },
       });
-      if (response.ok) setResult(response.result);
+      if (response.ok) {
+        setResult(response.result);
+        if (mode === "recipes" && user) await award({ action: "search", eventId: crypto.randomUUID() });
+      }
       else setError(response.error);
     } catch {
       setError("We couldn’t reach your cooking assistant. Please try again.");
@@ -188,6 +196,7 @@ function Index() {
           <Leaf size={14} /> A little less waste. A lot more flavor.
         </span>
         <ThemeToggle />
+        <Button asChild variant="ghost" size="icon" title="Cooking profile"><Link to="/profile" aria-label="Cooking profile"><UserRound /></Link></Button>
         <AccountMenu />
       </header>
       <main className="page-width">
@@ -542,7 +551,7 @@ function Index() {
                         <Button
                           variant="ghost"
                           className="recipe-link"
-                          onClick={() => setRecipe(item)}
+                          onClick={() => { setRecipe(item); if (user) void award({ action: "explore", recipe: item }); }}
                         >
                           View recipe
                           <ArrowRight size={13} />
@@ -576,6 +585,8 @@ function Index() {
               <DialogDescription>
                 {recipe.description} · {recipe.minutes} minutes
               </DialogDescription>
+              {user ? <Button disabled={savingDish} onClick={async () => { setSavingDish(true); await award({ action: "save", recipe }); setSavingDish(false); }}><Bookmark />{savingDish ? "Saving…" : "Save dish"}</Button> : <Button asChild variant="outline"><Link to="/profile"><Bookmark />Sign in to save dish</Link></Button>}
+              {rewardError && <p className="text-destructive text-sm" role="alert">{rewardError}</p>}
               <h4>Ingredients</h4>
               <ul>
                 {recipe.ingredients.map((item) => (

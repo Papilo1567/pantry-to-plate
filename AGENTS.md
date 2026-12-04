@@ -33,6 +33,10 @@ use the editor.
 
 ## Cooking assistant
 
+- Store XP, reward events, and saved dishes in server-written Firestore documents; atomic transactions deduplicate rewards and prevent client-edited levels.
+- Store global Owner authority only in protected Firestore role documents assigned to verified Firebase UIDs; editable profile/email fields never grant permissions.
+- Derive level and milestone badges from persisted XP and counts, with the profile route and global reward provider sharing the same contracts.
+
 - Use a shared lazily initialized Firebase app and auth provider; one initializer avoids duplicate apps and keeps browser SDK work out of SSR.
 - Store each feature's validated progress in its own owner-only Firestore document and subscribe after auth hydration; wait for initial read before writes to avoid overwriting remote progress.
 - Attach Firebase ID tokens to app server calls and verify issuer, audience, expiry, signature, and owner before accessing timer documents; Firebase is intentionally the sole visitor account system.

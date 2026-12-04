@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { UserRound, CloudCheck, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export function AccountMenu() {
           </DialogDescription>
           {user ? (
             <div className="grid gap-4">
+              <Button asChild onClick={() => setOpen(false)}><Link to="/profile"><UserRound />My cooking profile</Link></Button>
               <label className="grid gap-2 text-sm">
                 Display name
                 <Input

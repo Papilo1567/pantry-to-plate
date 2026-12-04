@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ApiPublicJobsSendTimerAlertsRouteImport } from './routes/api/public/jobs/send-timer-alerts'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicJobsSendTimerAlertsRoute =
@@ -26,27 +32,31 @@ const ApiPublicJobsSendTimerAlertsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/profile': typeof ProfileRoute
   '/api/public/jobs/send-timer-alerts': typeof ApiPublicJobsSendTimerAlertsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/profile': typeof ProfileRoute
   '/api/public/jobs/send-timer-alerts': typeof ApiPublicJobsSendTimerAlertsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/profile': typeof ProfileRoute
   '/api/public/jobs/send-timer-alerts': typeof ApiPublicJobsSendTimerAlertsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/jobs/send-timer-alerts'
+  fullPaths: '/' | '/profile' | '/api/public/jobs/send-timer-alerts'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/jobs/send-timer-alerts'
-  id: '__root__' | '/' | '/api/public/jobs/send-timer-alerts'
+  to: '/' | '/profile' | '/api/public/jobs/send-timer-alerts'
+  id: '__root__' | '/' | '/profile' | '/api/public/jobs/send-timer-alerts'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ProfileRoute: typeof ProfileRoute
   ApiPublicJobsSendTimerAlertsRoute: typeof ApiPublicJobsSendTimerAlertsRoute
 }
 
@@ -57,6 +67,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/send-timer-alerts': {
@@ -71,6 +88,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ProfileRoute: ProfileRoute,
   ApiPublicJobsSendTimerAlertsRoute: ApiPublicJobsSendTimerAlertsRoute,
 }
 export const routeTree = rootRouteImport

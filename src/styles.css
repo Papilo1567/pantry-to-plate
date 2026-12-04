@@ -81,6 +81,9 @@
 }
 
 :root {
+  --badge-bronze: oklch(0.52 0.1 55);
+  --badge-gold: oklch(0.5 0.11 85);
+  --owner-glow: 0 0 18px color-mix(in oklab, var(--badge-gold) 22%, transparent);
   color-scheme: light;
   --coral: oklch(0.61 0.16 32);
   --coral-soft: oklch(0.965 0.025 35);
@@ -124,6 +127,8 @@
 }
 
 .dark {
+  --badge-bronze: oklch(0.78 0.12 55);
+  --badge-gold: oklch(0.85 0.14 85);
   color-scheme: dark;
   --coral: oklch(0.79 0.12 35);
   --coral-soft: oklch(0.27 0.035 35);
@@ -797,4 +802,38 @@
     animation: none !important;
     transition: none !important;
   }
+}
+.profile-page { padding-block: 32px 64px; max-width: 1050px; }
+.profile-identity { display: flex; align-items: center; gap: 24px; padding-block: 12px 32px; }
+.profile-avatar { flex-shrink: 0; width: 100px; height: 100px; display: grid; place-items: center; border-radius: 50%; background: var(--secondary); color: var(--primary); border: 1px solid var(--border); overflow: hidden; }
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-title { font-family: var(--font-display); font-size: 34px; line-height: 1.25; }
+.owner-rank { display: inline-flex; align-items: center; gap: 6px; color: var(--badge-gold); border: 1px solid var(--badge-gold); box-shadow: var(--owner-glow); border-radius: 5px; padding: 6px 10px; font-size: 12px; }
+.profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--border); margin-top: 12px; }
+.profile-stats > div { padding: 26px 24px; display: flex; flex-direction: column; gap: 8px; }
+.profile-stats > div:first-child { padding-left: 0; }
+.profile-stats > div + div { border-left: 1px solid var(--border); }
+.stat-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-foreground); }
+.profile-stats strong { font-size: 40px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.profile-progress { padding-block: 28px; border-bottom: 1px solid var(--border); }
+.profile-section { padding-top: 36px; }
+.profile-section h2 { font-family: var(--font-display); font-size: 24px; }
+.badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.milestone { border: 1px solid var(--border); border-radius: 8px; padding: 26px 16px; text-align: center; background: var(--card); }
+.milestone-icon { width: 66px; height: 66px; display: grid; place-items: center; margin-inline: auto; border-radius: 50%; background: var(--muted); }
+.milestone.locked { color: var(--muted-foreground); }
+.milestone.earned.bronze .milestone-icon { color: var(--badge-bronze); background: color-mix(in oklab, var(--badge-bronze) 12%, var(--card)); }
+.milestone.earned.green .milestone-icon { color: var(--primary); background: var(--secondary); }
+.milestone.earned.gold .milestone-icon { color: var(--badge-gold); background: color-mix(in oklab, var(--badge-gold) 12%, var(--card)); }
+.saved-dish { padding: 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.achievement-notice { position: fixed; right: 24px; bottom: 24px; z-index: 80; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 10px 12px 10px 20px; border: 1px solid var(--primary); background: var(--popover); color: var(--foreground); border-radius: 8px; font-size: 14px; }
+@media (max-width: 600px) {
+  .profile-identity { gap: 16px; flex-wrap: wrap; }
+  .profile-avatar { width: 70px; height: 70px; }
+  .profile-title { font-size: 26px; }
+  .profile-stats > div { padding: 18px 10px; }
+  .profile-stats strong { font-size: 30px; }
+  .stat-label { font-size: 11px; gap: 4px; flex-wrap: wrap; }
+  .badge-grid { grid-template-columns: minmax(0, 1fr); }
+  .achievement-notice { right: 16px; bottom: 16px; }
 }
