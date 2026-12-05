@@ -20,9 +20,9 @@ export function authError(error: unknown) {
   return "Sign-in could not finish. Check your connection and try again.";
 }
 
-export function AuthForm() {
-  const [emailMode, setEmailMode] = useState(false);
-  const [signUp, setSignUp] = useState(false);
+export function AuthForm({ initialAction = "signin" }: { initialAction?: "signin" | "signup" }) {
+  const [emailMode, setEmailMode] = useState(initialAction === "signup");
+  const [signUp, setSignUp] = useState(initialAction === "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,10 +71,13 @@ export function AuthForm() {
         Continue with Google
       </Button>
       {!emailMode ? (
+        <>
+        <Button className="w-full" onClick={() => { setSignUp(true); setEmailMode(true); }}><Mail />Create an account with email</Button>
         <Button variant="outline" className="w-full" onClick={() => setEmailMode(true)}>
           <Mail />
           Continue with Email
         </Button>
+        </>
       ) : (
         <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
           <div className="grid grid-cols-2 gap-2" role="group" aria-label="Account action">
@@ -128,6 +131,7 @@ export function AuthForm() {
             {busy && <LoaderCircle className="animate-spin" />}
             {signUp ? "Create account" : "Sign in"}
           </Button>
+          {signUp && <p className="text-xs text-muted-foreground">Use at least 8 characters. We’ll email you a verification link; verify the designated Owner email to unlock its rank.</p>}
         </form>
       )}
       {error && (

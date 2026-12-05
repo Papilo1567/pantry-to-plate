@@ -9,6 +9,7 @@ import { useSyncedState } from "./use-synced-state";
 import { profileSchema } from "./contracts";
 import { AuthForm, authError } from "./auth-form";
 import { getFirebase } from "./firebase";
+import { EmailVerification } from "./email-verification";
 
 export function AccountMenu() {
   const { user, ready } = useAccount();
@@ -56,19 +57,7 @@ export function AccountMenu() {
                 {sync.error ||
                   (sync.saving ? "Saving…" : sync.loaded ? "Profile synced" : "Loading profile…")}
               </p>
-              {!user.emailVerified && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    void import("firebase/auth")
-                      .then(({ sendEmailVerification }) => sendEmailVerification(user))
-                      .then(() => setNotice("Verification email sent."))
-                      .catch((error) => setNotice(authError(error)));
-                  }}
-                >
-                  Send verification email
-                </Button>
-              )}
+              <EmailVerification />
               <Button
                 variant="outline"
                 onClick={() => {

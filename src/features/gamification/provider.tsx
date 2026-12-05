@@ -13,7 +13,7 @@ type SavedDish = { id: string; recipe: Recipe };
 type RewardInput = { action: "search"; eventId: string } | { action: "save" | "explore"; recipe: Recipe };
 const Context = createContext<{ stats: Stats; owner: boolean; loaded: boolean; dishes: SavedDish[]; error: string; award: (input: RewardInput) => Promise<boolean> }>({ stats: emptyStats, owner: false, loaded: false, dishes: [], error: "", award: async () => false });
 export function GamificationProvider({ children }: { children: ReactNode }) {
-  const { user, ready } = useAccount();
+  const { user, ready, emailVerified } = useAccount();
   const [data, setData] = useState({ uid: "", stats: emptyStats, owner: false, loaded: false, dishes: [] as SavedDish[] });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -46,7 +46,7 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
       void activateOwner().catch(() => { if (!disposed) setError("Your Owner rank could not be activated. Please sign in again."); });
     })().catch(failed => { if (!disposed) { void failed; setError("Your cooking achievements could not be reached."); } });
     return () => { disposed = true; stops.forEach(stop => stop()); };
-  }, [uid, ready, activateOwner]);
+  }, [uid, ready, emailVerified, activateOwner]);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(""), 5500); return () => window.clearTimeout(timer); }, [notice]);
   const award = async (input: RewardInput) => {
     if (!user) return false;

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AccountMenu } from "@/features/account/account-menu";
 import { AuthForm } from "@/features/account/auth-form";
+import { EmailVerification } from "@/features/account/email-verification";
 import { useAccount } from "@/features/account/provider";
 import { profileSchema } from "@/features/account/contracts";
 import { useSyncedState } from "@/features/account/use-synced-state";
@@ -41,12 +42,13 @@ function Profile() {
     <header className="app-header"><Button asChild variant="ghost" className="brand"><Link to="/"><span className="brand-icon"><ChefHat size={24} /></span>Pantry to Plate</Link></Button><div className="ml-auto flex items-center gap-2"><ThemeToggle /><AccountMenu /></div></header>
     <main className="profile-page page-width">
       <Button asChild variant="ghost" className="mb-8"><Link to="/"><ArrowLeft />Back to my kitchen</Link></Button>
-      {!ready ? <p role="status">Loading your account…</p> : !user ? <section className="max-w-sm mx-auto py-12"><h1 className="profile-title mb-3">Your cooking journey</h1><p className="text-muted-foreground mb-6">Sign in to see your achievements and saved dishes.</p><AuthForm /></section> : <>
+      {!ready ? <p role="status">Loading your account…</p> : !user ? <section className="max-w-sm mx-auto py-8"><h1 className="profile-title mb-3">Start your cooking journey</h1><p className="text-muted-foreground mb-6">Create your account, open the verification email, then return here. The designated Owner account unlocks Level 100 and all badges once verified.</p><AuthForm initialAction="signup" /></section> : <>
         <section className="profile-identity">
           <div className="profile-avatar" aria-label="Profile avatar">{user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" /> : <ChefHat size={46} />}</div>
           <div className="min-w-0 flex-1"><p className="eyebrow mb-2">Your cooking journey</p><div className="flex flex-wrap items-center gap-3"><h1 className="profile-title break-words">{name}</h1>{owner && <span className="owner-rank"><Crown size={16} />App Creator · Owner</span>}</div><p className="mt-2 text-muted-foreground break-all">{user.email}</p></div>
           <Button variant="outline" onClick={() => setEditing(!editing)}>{editing ? <X /> : null}{editing ? "Done" : "Edit name"}</Button>
         </section>
+        <EmailVerification />
         {editing && <label className="grid gap-2 max-w-sm mt-5 text-sm">Display name<Input value={profile.displayName} maxLength={80} disabled={!sync.loaded} onChange={e => update({ displayName: e.target.value })} /><span className="text-muted-foreground" role="status">{sync.error || (sync.saving ? "Saving…" : "Saved to your account")}</span></label>}
         <section className="profile-stats" aria-label="Cooking stats" aria-busy={!loaded}>
           <div><span className="stat-label"><Trophy size={17} />Current Level</span><strong data-testid="profile-level">{loaded ? view.level : "—"}</strong><span className="text-sm text-muted-foreground">{owner ? "Creator rank" : "Home cook"}</span></div>
