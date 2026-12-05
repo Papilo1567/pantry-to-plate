@@ -7,6 +7,7 @@ import { getFirebase } from "@/features/account/firebase";
 import { recipeSchema, type Recipe } from "@/features/cooking/contracts";
 import { emptyStats, statsSchema, type Stats } from "./contracts";
 import { rewardCooking } from "./rewards.functions";
+import { activateOwnerRank } from "./owner.functions";
 
 type SavedDish = { id: string; recipe: Recipe };
 type RewardInput = { action: "search"; eventId: string } | { action: "save" | "explore"; recipe: Recipe };
@@ -17,6 +18,7 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const reward = useServerFn(rewardCooking);
+  const activateOwner = useServerFn(activateOwnerRank);
   const uid = user?.uid ?? "";
   useEffect(() => {
     setError(""); setNotice("");
@@ -41,9 +43,10 @@ export function GamificationProvider({ children }: { children: ReactNode }) {
         });
         setData(old => ({ ...old, dishes }));
       }, failed));
+      void activateOwner().catch(() => { if (!disposed) setError("Your Owner rank could not be activated. Please sign in again."); });
     })().catch(failed => { if (!disposed) { void failed; setError("Your cooking achievements could not be reached."); } });
     return () => { disposed = true; stops.forEach(stop => stop()); };
-  }, [uid, ready]);
+  }, [uid, ready, activateOwner]);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(""), 5500); return () => window.clearTimeout(timer); }, [notice]);
   const award = async (input: RewardInput) => {
     if (!user) return false;

@@ -29,6 +29,11 @@ export const requireFirebaseAuth = createMiddleware({ type: "function" }).server
     });
     if (!payload.sub || payload.sub.length > 128)
       throw new Error("Invalid account. Please sign in again.");
-    return next({ context: { userId: payload.sub, firebaseToken: token } });
+    return next({ context: {
+      userId: payload.sub,
+      firebaseToken: token,
+      firebaseEmail: typeof payload['email'] === "string" ? payload['email'] : "",
+      firebaseEmailVerified: payload['email_verified'] === true,
+    } });
   },
 );
