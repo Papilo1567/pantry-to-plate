@@ -1,15 +1,18 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Mail, RefreshCw, CircleCheck, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "./provider";
 import { authError } from "./auth-form";
 import { refreshVerification } from "./refresh-verification";
+import { activateOwnerRank } from "@/features/gamification/owner.functions";
 
 export function EmailVerification() {
   const { user, emailVerified } = useAccount();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const activateOwner = useServerFn(activateOwnerRank);
   if (!user) return null;
   async function run(action: "resend" | "check") {
     if (!user) return;
@@ -21,6 +24,7 @@ export function EmailVerification() {
         setNotice("Verification email sent. Check your inbox and spam folder.");
       } else {
         const verified = await refreshVerification(user);
+        if (verified) await activateOwner();
         setNotice(verified ? "Email verified. Your eligible account rank is updating." : "Your email is not verified yet. Open the link in your verification email, then check again.");
       }
     } catch (failure) { setError(authError(failure)); }

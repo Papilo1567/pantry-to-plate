@@ -19,7 +19,7 @@
 - [x] Verify photo estimation and timer alerts.
 
 ## Profile and leveling
-- [ ] Add visible email signup, verification guidance, resend, and account refresh; verify the signed-in flow.
+- [x] Add visible email signup, verification guidance, resend, and account refresh; verify real signup, unverified safety, and mobile fit.
 - [x] Build profile dashboard, saved dishes, XP rewards, milestone badges, and level notices.
 - [x] Publish private Firebase gamification rules and verify real-account rewards/readback, duplicate protection, mobile dark mode, and protected Owner rendering.
 - [x] Implement automatic Owner activation for the designated verified Firebase account.
