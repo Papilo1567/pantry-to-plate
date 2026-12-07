@@ -1,0 +1,1 @@
+export function packageCapacitor(root?: string): Promise<void>;

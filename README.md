@@ -22,6 +22,25 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Capacitor static build
+
+Run `npm run build` to generate a client-side SPA package in `dist`, with
+`dist/index.html` as its entry point. Set `webDir: "dist"` in your Capacitor
+configuration, then run `npx cap sync` in your local Capacitor project.
+No Capacitor project or native platforms are created by this build configuration.
+
+The build renders only the shared SPA shell, not account-specific pages. Temporary
+server compilation is used to generate that shell and removed after packaging;
+only client assets and public files are copied into `dist`.
+
+Use `npm run build:web` for the existing hosted web deployment, which includes
+the server functions and scheduled timer handler. Local development is unchanged.
+Firebase sign-in and direct Firestore syncing still need internet access. AI,
+server-written XP, Owner activation, and background timer scheduling require the
+hosted backend; static packaging alone does not configure remote server calls,
+cross-origin permissions, or native notification support.
+
 ## ❤️ Support the Developer
 
 If you love **Pantry to Plate** and want to support its ongoing development, you can send tips directly using the details below:

@@ -33,6 +33,8 @@ use the editor.
 
 ## Cooking assistant
 
+- Keep Capacitor production packaging in the `capacitor` Vite mode with a shared SPA shell and client-only `dist` output; retain `build:web` for hosted server functions so native assets never include server credentials or handlers.
+
 - Store XP, reward events, and saved dishes in server-written Firestore documents; atomic transactions deduplicate rewards and prevent client-edited levels.
 - Store global Owner authority only in protected Firestore role documents assigned to verified Firebase UIDs; editable profile/email fields never grant permissions.
 - Activate the designated Owner rank only server-side after both signed token claims and a current Firebase account lookup verify its identity; role assignment cannot accept a client-supplied email or UID.

@@ -1,5 +1,9 @@
 # Cooking app
 
+## Capacitor packaging
+- [x] Configure the production script to generate a static SPA shell and package only client assets at dist/index.html; retain a separate hosted build.
+- [x] Test build-mode isolation, root entry-point packaging, and exclusion of temporary server output.
+
 - [x] Replace Lovable sign-in with Firebase email/password and Google accounts.
 - [x] Implement owner-only profiles, cooking progress, meal estimates, timers, and settings in Firestore with cross-device subscriptions.
 - [x] Move timer subscriptions and delivery code to Firebase-backed storage.
